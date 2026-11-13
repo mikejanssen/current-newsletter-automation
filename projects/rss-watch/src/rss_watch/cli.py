@@ -1243,21 +1243,12 @@ def _slack_story_selection(items: list[RankedItem], recent_titles: Iterable[str]
 
 
 def _slack_batches(
-    mode: str, items: list[RankedItem], failures: list[dict[str, str]], max_items: int,
-    failure_streaks: dict[str, int],
+    mode: str, items: list[RankedItem], max_items: int,
 ) -> list[tuple[str, list[str]]]:
     heading = f"RSS Watch — {datetime.now(timezone.utc):%Y-%m-%d} ({mode})"
     eligible = [item for item in items if item.bucket in {"high", "maybe"}]
     selected = eligible[:max_items] if max_items > 0 else eligible
     lines = [heading, ""]
-    if failures:
-        persistent = sorted({failure["feed"] for failure in failures
-                             if failure_streaks.get(failure["url"], 0) >= 2})
-        lines.append(f"Feed checks failed for {len(failures)} sources.")
-        if persistent and mode == "morning":
-            names = ", ".join(persistent)
-            lines.append("Failed on consecutive scans: " + (names if len(names) <= 1000 else names[:999] + "…"))
-        lines.append("")
     if not selected:
         lines.append("No high/maybe items in this run.")
         return [("\n".join(lines), [])]
@@ -1351,7 +1342,7 @@ def run(args: argparse.Namespace) -> dict:
     recent_cutoff = (now - timedelta(hours=72)).isoformat()
     recent_titles = {title: sent for title, sent in state.slack_story_titles.items() if sent >= recent_cutoff}
     slack_stories, duplicate_story_count = _slack_story_selection(all_ranked, recent_titles)
-    slack_batches = _slack_batches(args.mode, slack_stories, failures, args.slack_max_items, failure_streaks)
+    slack_batches = _slack_batches(args.mode, slack_stories, args.slack_max_items)
     slack_titles_by_id = {item.item_id: item.title for item in slack_stories}
     slack_item_ids = [item_id for _, item_ids in slack_batches for item_id in item_ids]
     payload = {

@@ -102,8 +102,8 @@ The workflow requires these GitHub Actions secrets:
 - `RSS_WATCH_SLACK_WEBHOOK_URL`: Slack incoming-webhook URL
 
 Hosted scans overlap by 72 hours and use the shared CPB grantee roster to recognize
-station leadership and operating changes. Slack shows feed failure counts on each
-scan and identifies consecutive failures in the morning briefing. Hosted scans
+station leadership and operating changes. Run reports retain feed failures and
+identify consecutive failures for coverage audits. Hosted scans
 send all high- and medium-priority stories immediately, splitting long digests
 into Slack messages as needed. If Slack rejects a later message, the scheduled
 retry can resume without resending stories Slack already accepted. The hosted

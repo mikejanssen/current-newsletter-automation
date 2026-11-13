@@ -124,14 +124,18 @@ class StateSafetyTests(unittest.TestCase):
                 payload = cli.run(args)
             self.assertEqual(payload["slack_item_ids"], ["https://example.test/story"])
 
-    def test_persistent_feed_failure_is_reported_and_clears_on_recovery(self) -> None:
+    def test_persistent_feed_failure_stays_in_run_report_and_clears_on_recovery(self) -> None:
         with TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)
             args = make_args(tmp, dry_run=False, slack_webhook="https://example.test/webhook")
             with patch.object(cli, "_fetch_url", return_value="<html />"), patch.object(cli, "post_to_slack") as post:
                 self.assertFalse(cli.run(args)["persistent_feed_failures"])
                 self.assertEqual(len(cli.run(args)["persistent_feed_failures"]), 1)
-            self.assertIn("Failed on consecutive scans: Feed", post.call_args.args[1].text)
+            self.assertTrue(all(
+                call.args[1].text.splitlines()[-1] == "No high/maybe items in this run."
+                and len(call.args[1].text.splitlines()) == 3
+                for call in post.call_args_list
+            ))
             with patch.object(cli, "_fetch_url", return_value="<rss />"), patch.object(cli, "post_to_slack"):
                 self.assertFalse(cli.run(args)["persistent_feed_failures"])
             self.assertEqual(json.loads((tmp / "state.json").read_text())["feed_failure_streaks"], {})
