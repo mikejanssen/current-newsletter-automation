@@ -132,7 +132,7 @@ class StateSafetyTests(unittest.TestCase):
                 self.assertFalse(cli.run(args)["persistent_feed_failures"])
                 self.assertEqual(len(cli.run(args)["persistent_feed_failures"]), 1)
             self.assertTrue(all(
-                call.args[1].text.splitlines()[-1] == "No high/maybe items in this run."
+                call.args[1].text == "News Update\n\nNo new stories to report."
                 and len(call.args[1].text.splitlines()) == 3
                 for call in post.call_args_list
             ))

@@ -1245,22 +1245,20 @@ def _slack_story_selection(items: list[RankedItem], recent_titles: Iterable[str]
 def _slack_batches(
     mode: str, items: list[RankedItem], max_items: int,
 ) -> list[tuple[str, list[str]]]:
-    heading = f"RSS Watch — {datetime.now(timezone.utc):%Y-%m-%d} ({mode})"
+    heading = "News Update"
     eligible = [item for item in items if item.bucket in {"high", "maybe"}]
     selected = eligible[:max_items] if max_items > 0 else eligible
     lines = [heading, ""]
     if not selected:
-        lines.append("No high/maybe items in this run.")
+        lines.append("No new stories to report.")
         return [("\n".join(lines), [])]
     if len(eligible) > len(selected):
         lines.append(f"{len(eligible) - len(selected)} more qualifying items stayed eligible for a later digest.")
         lines.append("")
-    lines.append("Top items")
-
     batches = []
     item_ids = []
     length = len("\n".join(lines))
-    continuation = f"{heading} · continued"
+    continuation = heading
     for item in selected:
         title = " ".join(item.title.split()).replace("|", "·")
         if len(title) > 350:
