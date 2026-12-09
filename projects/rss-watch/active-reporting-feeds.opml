@@ -14,5 +14,9 @@
     <outline text="WYSU and WMNF - Google News" title="WYSU and WMNF - Google News" type="rss" xmlUrl="https://news.google.com/rss/search?q=%28WYSU%20OR%20WMNF%29&amp;hl=en-US&amp;gl=US&amp;ceid=US:en" htmlUrl="https://news.google.com/search?q=%28WYSU%20OR%20WMNF%29&amp;hl=en-US&amp;gl=US&amp;ceid=US:en" />
     <outline text="WMNF" title="WMNF" type="rss" xmlUrl="https://www.wmnf.org/feed/" htmlUrl="https://www.wmnf.org/" />
     <outline text="Montana Free Press" title="Montana Free Press" type="rss" xmlUrl="https://montanafreepress.org/feed/" htmlUrl="https://montanafreepress.org/" />
+    <outline text="WXXI Press Releases" title="WXXI Press Releases" type="rss" xmlUrl="https://www.wxxi.org/press/feed/" htmlUrl="https://www.wxxi.org/press/" />
+    <outline text="WXPN" title="WXPN" type="rss" xmlUrl="https://xpn.org/feed/" htmlUrl="https://xpn.org/" />
+    <outline text="NFCB website - Google News" title="NFCB website - Google News" type="rss" xmlUrl="https://news.google.com/rss/search?q=site%3Anfcb.org+%28%22community+radio%22+OR+NFCB%29&amp;hl=en-US&amp;gl=US&amp;ceid=US%3Aen" htmlUrl="https://news.google.com/search?q=site%3Anfcb.org+%28%22community+radio%22+OR+NFCB%29&amp;hl=en-US&amp;gl=US&amp;ceid=US%3Aen" />
+    <outline text="FCC public broadcasting documents - Google News" title="FCC public broadcasting documents - Google News" type="rss" xmlUrl="https://news.google.com/rss/search?q=site%3Afcc.gov+%28%22public+broadcasting%22+OR+%22public+radio%22+OR+%22noncommercial+educational%22%29+when%3A14d&amp;hl=en-US&amp;gl=US&amp;ceid=US%3Aen" htmlUrl="https://news.google.com/search?q=site%3Afcc.gov+%28%22public+broadcasting%22+OR+%22public+radio%22+OR+%22noncommercial+educational%22%29+when%3A14d&amp;hl=en-US&amp;gl=US&amp;ceid=US%3Aen" />
   </body>
 </opml>

@@ -65,6 +65,44 @@ class ScoringTests(unittest.TestCase):
                 _, reasons = cli._score_item(title, "", "news.google.com", None, stations)
                 self.assertNotIn("public-station-operations", reasons)
 
+    def test_wxpn_direct_appointment_wins_over_repost(self) -> None:
+        now = datetime.now(timezone.utc)
+        headline = "Jennifer Quainton Joins WXPN As Associate General Manager for Content Strategies"
+        direct = cli.FeedItem("RadioInsight", headline, "https://radioinsight.com/wxpn", "", now)
+        repost = cli.FeedItem(
+            "Google News", f"{headline} University of Pennsylvania appointed Jennifer Quainton - Facebook",
+            "https://news.google.com/rss/articles/wxpn", "", now,
+        )
+        _, candidates, _ = cli.dedupe_and_rank(
+            [repost, direct], now - timedelta(hours=1), True, set(), 10, 30, frozenset({"WXPN"}),
+        )
+        selected, _ = cli._slack_story_selection(candidates, [])
+        self.assertEqual([item.link for item in selected], [direct.link])
+
+    def test_wxxi_expanded_leadership_role_qualifies(self) -> None:
+        score, _ = cli._score_item(
+            "WXXI Classical Host & Music Director Mona Seghatoleslami takes on expanded leadership role",
+            "", "wxxi.org", None, frozenset({"WXXI"}),
+        )
+        self.assertGreaterEqual(score, 8)
+
+    def test_unrelated_station_and_cable_stories_stay_out_of_slack(self) -> None:
+        for title, summary, domain in (
+            ("Gary Bryan & Lisa Stanley to Depart KRTH Mornings", "", "radioinsight.com"),
+            ("Suggested Listening 2026: David Colagiovanni",
+             "David Colagiovanni leaves the studio. Read more from WOUB.", "woub.org"),
+            ("Haverhill Councilors Vote 5-4 To Pursue Building Ban Info During Water Crisis - WHAV",
+             "WHAV reported on the crisis.", "news.google.com"),
+            ("Current affairs presenters must avoid activities that could compromise PBS image, CEO tells court"
+             " - The Malta Independent Online", "", "news.google.com"),
+            ("KOCT Television to close after more than 40 years",
+             "Federal funding for public media was also cut this year. KOCT is a public access station.",
+             "thecoastnews.com"),
+        ):
+            with self.subTest(title=title):
+                score, _ = cli._score_item(title, summary, domain, None, frozenset({"WHAV", "WOUB"}))
+                self.assertLess(score, 5)
+
     def test_pbs_charlotte_departure_from_google_news_is_high_priority(self) -> None:
         title = "PBS Charlotte leader departs - https://www.thecharlotteledger.com/"
         score, reasons = cli._score_item(title, title, "news.google.com", None)

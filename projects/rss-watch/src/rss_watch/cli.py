@@ -754,6 +754,13 @@ def _score_item(title: str, summary: str, domain: str, published: datetime | Non
     weak_brand_hits = [term for term in WEAK_BRAND_KEYWORDS if _has_term(text, term)]
     us_term_hit = _has_any_term(text, US_SIGNAL_TERMS)
     us_callsign_hit = _has_us_call_sign(raw_text)
+    google_news = _canonical_domain(domain) == "news.google.com"
+    story_title = title.rsplit(" - ", 1)[0] if google_news else title
+    public_station_headline = _matches_station(story_title, station_names)
+    public_headline = public_station_headline or _has_any_term(
+        story_title.lower(), CORE_KEYWORDS[:4] + ["community radio"]
+    )
+    station_callsign_headline = _has_us_call_sign(story_title)
     station_operation_disruption = _has_any_term(text, STATION_OPERATION_TERMS) and _has_any_term(
         text, OPERATION_DISRUPTION_TERMS
     )
@@ -822,16 +829,16 @@ def _score_item(title: str, summary: str, domain: str, published: datetime | Non
     if core_public_hits and _has_any_term(text, LEADERSHIP_APPOINTMENT_TERMS) and _looks_like_named_person(title):
         score += 2
         reasons.append("public-media-leadership-appointment")
-    if us_callsign_hit and _has_any_term(text, MANAGEMENT_CHANGE_TERMS) and _has_any_term(text, DEPARTURE_TERMS):
+    if public_headline and station_callsign_headline and _has_any_term(headline, MANAGEMENT_CHANGE_TERMS) and _has_any_term(headline, DEPARTURE_TERMS):
         score += 5
         reasons.append("callsign+management-departure")
-    if us_callsign_hit and _looks_like_named_person(title) and _has_any_term(text, DEPARTURE_TERMS):
+    if public_headline and station_callsign_headline and _looks_like_named_person(story_title) and _has_any_term(headline, DEPARTURE_TERMS):
         score += 5
         reasons.append("callsign+named-person-departure")
-    if us_callsign_hit and _has_any_term(text, STATION_TURMOIL_TERMS):
+    if public_headline and station_callsign_headline and _has_any_term(headline, STATION_TURMOIL_TERMS):
         score += 5
         reasons.append("callsign+station-turmoil")
-    if us_callsign_hit and _has_any_term(text, OWNERSHIP_DISPOSITION_TERMS):
+    if station_callsign_headline and (public_headline or core_public_hits) and _has_any_term(text, OWNERSHIP_DISPOSITION_TERMS):
         score += 6
         reasons.append("callsign+ownership-disposition")
     if weak_brand_hits and station_operation_disruption:
@@ -901,28 +908,43 @@ def _score_item(title: str, summary: str, domain: str, published: datetime | Non
         score -= 3
         reasons.append("weak-brand-only")
 
-    if station_names:
-        station_headline = title.rsplit(" - ", 1)[0] if _canonical_domain(domain) == "news.google.com" else title
-        if _matches_station(station_headline, station_names):
-            leadership = _has_any_term(headline, MANAGEMENT_CHANGE_TERMS + [
-                "station director", "executive director", "president", "ceo", "leader", "chief executive",
-            ]) and _has_any_term(headline, DEPARTURE_TERMS + LEADERSHIP_APPOINTMENT_TERMS + [
-                "new", "welcomes", "to become", "returns home as",
-            ])
-            station_change = _has_any_term(headline, OWNERSHIP_DISPOSITION_TERMS + [
-                "acquires", "merger", "merge", "layoff", "layoffs", "job cuts",
-                "shuts down", "shutdown", "goes dark", "ends broadcasting", "ceases broadcasting",
-                "funding cuts", "cuts programming", "ends local news",
-            ])
-            if leadership or station_change:
-                score = max(8, score)
-                reasons.append("public-station-operations")
+    if public_station_headline:
+        leadership = _has_any_term(headline, MANAGEMENT_CHANGE_TERMS + [
+            "station director", "executive director", "music director", "program director",
+            "director of programming", "president", "ceo", "leader", "chief executive",
+            "chief strategy officer",
+        ]) and _has_any_term(headline, DEPARTURE_TERMS + LEADERSHIP_APPOINTMENT_TERMS + [
+            "new", "joins", "welcomes", "to become", "returns home as", "takes on expanded leadership",
+        ])
+        station_change = _has_any_term(headline, OWNERSHIP_DISPOSITION_TERMS + [
+            "acquires", "merger", "merge", "layoff", "layoffs", "job cuts",
+            "shuts down", "shutdown", "goes dark", "ends broadcasting", "ceases broadcasting",
+            "funding cuts", "cuts programming", "ends local news",
+        ])
+        if leadership or station_change:
+            score = max(8, score)
+            reasons.append("public-station-operations")
 
-    if core_public_hits:
-        non_us_term_hit = _has_any_term(text, NON_US_SIGNAL_TERMS)
-        if non_us_term_hit and not (us_term_hit or us_callsign_hit):
-            score -= 6
-            reasons.append("non-us-public-media-context")
+    if _has_term(text, "pbs") and _has_any_term(title_text, [
+        "malta independent", "times of malta", "pbs malta", "malta's pbs",
+    ]) and not public_station_headline:
+        score = min(4, score)
+        reasons.append("malta-public-broadcaster")
+
+    non_us_term_hit = _has_any_term(text, NON_US_SIGNAL_TERMS)
+    if (core_public_hits or weak_brand_hits) and non_us_term_hit and not (
+        us_term_hit or station_callsign_headline or public_station_headline
+    ):
+        score -= 6
+        reasons.append("non-us-public-media-context")
+
+    if not public_station_headline and _has_any_term(text, [
+        "public access station", "public access television", "public access cable",
+        "public-access station", "public-access television", "public-access cable",
+        "public, educational and government programming",
+    ]):
+        score = min(4, score)
+        reasons.append("public-access-cable")
 
     if " - " in title_text:
         head, tail = title_text.rsplit(" - ", 1)
